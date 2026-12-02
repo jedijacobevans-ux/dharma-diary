@@ -52,7 +52,7 @@ There are two kinds of item, and both appear together in the same tabs and group
   - **SoundCloud:** embedded SoundCloud widget player.
   - **Direct audio files** (.mp3, .m4a, .ogg, .wav, e.g. Dharma Seed download links): the browser's built-in audio player.
   - **Everything else:** a link card that opens the original page in a new tab.
-- **Auto-fill:** for YouTube and SoundCloud links, the app tries to fill in the title automatically (via oEmbed). If that fails, or for any other site, the user types the title. Auto-filling titles for arbitrary sites needs a server and is on the Later list.
+- **Titles:** the user types the title for every link. Auto-filling titles (for YouTube and SoundCloud via oEmbed, or for any site) is on the Later list.
 - **Broken links:** no automatic checking. If a link has died, the user finds out when opening it and can edit or delete the item.
 
 ### 2.6 Search and favourites
@@ -171,6 +171,7 @@ No backend, database, or login in v1.
 - Managing traditions and teachers: rename, merge, delete
 - Merging on import, instead of replacing
 - Automatic broken-link checking
+- Auto-filling titles for YouTube and SoundCloud links via oEmbed when a link is pasted, falling back to manual entry (moved out of v1; was Step 9)
 - Auto-filling title, thumbnail and teacher for any website (needs a small server-side helper)
 - Embeds for more sites where allowed
 - Collections or playlists
@@ -228,9 +229,7 @@ Teacher autocomplete that ignores case. Adding a custom tradition from the picke
 Search box with flat results. Favourite toggle on each item, and a Favourites filter.
 *Check:* search finds words inside notes and text bodies. The filter shows only starred items.
 
-**Step 9: Auto-fill titles**
-Try oEmbed for YouTube and SoundCloud when a link is pasted. Fall back gracefully to manual entry.
-*Check:* paste a YouTube link and the title appears. Paste a random site and you can still type the title.
+**Step 9: Auto-fill titles** *(skipped: moved to the Later list)*
 
 **Step 10: Export and import**
 Export button that downloads JSON. Import with a replace warning. A short "your data lives in this browser" note.
