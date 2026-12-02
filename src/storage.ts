@@ -1,0 +1,89 @@
+// The storage module: the ONLY place in the app that touches localStorage.
+// Everything else calls loadLibrary() and saveLibrary(), so a sync backend
+// can replace this file later without changing the rest of the app.
+
+import type { LibraryData, Tradition } from './types'
+
+const STORAGE_KEY = 'dharma-diary'
+// If saved data can't be read, a copy of it is kept here instead of being lost.
+const BACKUP_KEY = 'dharma-diary-unreadable-backup'
+
+const CURRENT_SCHEMA_VERSION = 1
+
+const STARTER_TRADITIONS = [
+  'Theravāda',
+  'Zen',
+  'Tibetan / Vajrayāna',
+  'Pure Land',
+  'Secular / Mindfulness',
+  'Mixed',
+]
+
+function createEmptyLibrary(): LibraryData {
+  const now = new Date().toISOString()
+  const traditions: Tradition[] = STARTER_TRADITIONS.map((name) => ({
+    id: crypto.randomUUID(),
+    name,
+    createdAt: now,
+  }))
+  return { schemaVersion: CURRENT_SCHEMA_VERSION, items: [], traditions }
+}
+
+function isLibraryData(value: unknown): value is LibraryData {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return (
+    v.schemaVersion === CURRENT_SCHEMA_VERSION &&
+    Array.isArray(v.items) &&
+    Array.isArray(v.traditions)
+  )
+}
+
+/**
+ * Upgrades data saved by an older version of the app to the current shape.
+ * Only schema version 1 exists so far; future versions add steps here.
+ */
+function migrate(value: unknown): LibraryData | null {
+  return isLibraryData(value) ? value : null
+}
+
+/**
+ * Loads the library from this browser. On first use, creates an empty
+ * library with the starter traditions and saves it straight away, so the
+ * tradition IDs stay the same from then on.
+ */
+export function loadLibrary(): LibraryData {
+  const raw = localStorage.getItem(STORAGE_KEY)
+
+  if (raw === null) {
+    const fresh = createEmptyLibrary()
+    saveLibrary(fresh)
+    return fresh
+  }
+
+  let parsed: unknown = null
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    // Fall through to the unreadable-data handling below.
+  }
+
+  const library = migrate(parsed)
+  if (library) return library
+
+  // The saved data is damaged or from an unknown version. Keep a copy rather
+  // than overwrite it, then start fresh.
+  console.error('Dharma Diary: saved data could not be read; a copy was kept.')
+  localStorage.setItem(BACKUP_KEY, raw)
+  const fresh = createEmptyLibrary()
+  saveLibrary(fresh)
+  return fresh
+}
+
+/**
+ * Saves the whole library to this browser. Throws if the browser refuses,
+ * for example when storage is full or disabled.
+ */
+export function saveLibrary(library: LibraryData): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(library))
+}

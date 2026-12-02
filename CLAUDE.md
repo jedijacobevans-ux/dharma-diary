@@ -5,7 +5,9 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Steps 0–1 done. Next: **Step 2, storage module and adding link items** (delete `src/sampleData.ts` then).
+- Steps 0–2 done. Next: **Step 3, grouped view**.
+- Storage: `src/storage.ts` (`loadLibrary` / `saveLibrary`, key `dharma-diary`). App state lives in `App.tsx`.
+- Link items are saved with `embed: 'none'` until Step 5; Step 5 must also detect embeds for items already saved.
 - Theme colours and fonts live in the `@theme` block of `src/index.css` (user approved the warm near-black + ochre look).
 
 ## Stack

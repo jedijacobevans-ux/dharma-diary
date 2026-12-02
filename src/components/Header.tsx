@@ -1,4 +1,8 @@
-export default function Header() {
+interface HeaderProps {
+  onAdd: () => void
+}
+
+export default function Header({ onAdd }: HeaderProps) {
   return (
     <header className="flex items-center justify-between gap-4">
       <div>
@@ -10,10 +14,9 @@ export default function Header() {
         </p>
       </div>
 
-      {/* Not working yet: the Add form arrives in Step 2. */}
       <button
         type="button"
-        title="Adding items arrives in the next step"
+        onClick={onAdd}
         className="flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-canvas shadow-soft transition-colors duration-200 hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span aria-hidden="true" className="text-base leading-none">
