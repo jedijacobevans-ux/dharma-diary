@@ -48,11 +48,29 @@ function migrate(value: unknown): LibraryData | null {
 }
 
 /**
+ * Whether this browser lets the app save anything. Some privacy settings
+ * block site storage entirely; reading it then throws an error.
+ */
+export function storageAvailable(): boolean {
+  try {
+    const testKey = `${STORAGE_KEY}-test`
+    localStorage.setItem(testKey, '1')
+    localStorage.removeItem(testKey)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Loads the library from this browser. On first use, creates an empty
  * library with the starter traditions and saves it straight away, so the
  * tradition IDs stay the same from then on.
  */
 export function loadLibrary(): LibraryData {
+  // With storage blocked, run with an empty library that isn't saved.
+  if (!storageAvailable()) return createEmptyLibrary()
+
   const raw = localStorage.getItem(STORAGE_KEY)
 
   if (raw === null) {

@@ -16,7 +16,7 @@ import ImportDialog, { type ImportState } from './components/ImportDialog'
 import { groupItems, groupOf, teacherNames, type GroupBy } from './grouping'
 import { withEmbedFields } from './links'
 import { searchItems } from './search'
-import { loadLibrary, saveLibrary } from './storage'
+import { loadLibrary, saveLibrary, storageAvailable } from './storage'
 import type { Item, LibraryData, Tradition } from './types'
 
 /**
@@ -64,6 +64,7 @@ type OpenDialog =
 
 export default function App() {
   const [library, setLibrary] = useState<LibraryData>(loadWithFreshEmbeds)
+  const [canSave] = useState(storageAvailable)
   const [tab, setTab] = useState<ViewTab>('practice')
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [groupBy, setGroupBy] = useState<GroupBy>('teacher')
@@ -296,6 +297,17 @@ export default function App() {
   return (
     <div className="mx-auto max-w-3xl px-8 py-14">
       <Header onAdd={() => setDialog({ kind: 'add' })} />
+
+      {!canSave && (
+        <p
+          role="alert"
+          className="mt-8 rounded-2xl border border-accent/40 bg-surface px-5 py-4 text-sm leading-relaxed text-accent-strong"
+        >
+          This browser is blocking site storage, so nothing you add can be
+          saved. Allow site data for this page in your browser’s privacy
+          settings, then reload.
+        </p>
+      )}
 
       <div className="mt-10">
         <SearchBox value={query} onChange={setQuery} />
