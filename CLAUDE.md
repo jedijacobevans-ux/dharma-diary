@@ -5,7 +5,8 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Step 0 (setup) done. Next: **Step 1, app shell and theme**.
+- Steps 0–1 done. Next: **Step 2, storage module and adding link items** (delete `src/sampleData.ts` then).
+- Theme colours and fonts live in the `@theme` block of `src/index.css` (user approved the warm near-black + ochre look).
 
 ## Stack
 - React + TypeScript, built with Vite
