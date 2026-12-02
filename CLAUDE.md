@@ -1,0 +1,37 @@
+# Dharma Diary
+
+A personal library of saved meditations and dharma teachings (links), plus simple text entries. Data lives only in the user's browser.
+
+**SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
+
+## Current status
+- Step 0 (setup) done. Next: **Step 1, app shell and theme**.
+
+## Stack
+- React + TypeScript, built with Vite
+- Tailwind CSS v4 via the `@tailwindcss/vite` plugin (`@import "tailwindcss";` in `src/index.css`)
+- No backend, no database, no login in v1
+- Hosting later: GitHub Pages or Netlify, from the public GitHub repo
+
+## Key decisions
+- All data is stored in `localStorage` under one key, as a single versioned `LibraryData` object (SPEC.md §3).
+- **All storage access goes through one storage module.** No other file touches `localStorage`, so it can be swapped for sync later.
+- Traditions are referenced by ID. Teachers are plain strings, matched ignoring case and surrounding spaces.
+- The app stores links, never media. Embeds: YouTube (nocookie), SoundCloud, direct audio, otherwise a link card.
+- Dark theme only: calm, minimal, soft edges, one muted accent. Original look, no borrowed branding.
+- Desktop and laptop layout only in v1.
+- Anything not in SPEC.md §2 goes on the Later list (§6), not into the code.
+
+## Working rules
+- Ask before adding any dependency beyond those in SPEC.md §4.
+- The user is new to development. Explain things in plain terms, and end each step with a short "how to check it works" list.
+- If something in the spec is technically hard, say so and suggest moving it to the Later list.
+- Commit after each working step. Git identity uses the GitHub noreply email.
+
+## Commands
+- `npm run dev`: run locally at http://localhost:5173
+- `npm run build`: type-check and build into `dist/`
+- `npm run lint`: lint with oxlint
+
+## Environment notes
+- Node and `gh` are installed via Homebrew at `/opt/homebrew` (Apple Silicon). The shell is bash (`~/.bash_profile`).
