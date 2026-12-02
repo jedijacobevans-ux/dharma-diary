@@ -10,6 +10,9 @@ import SearchBox from './components/SearchBox'
 import SearchResults from './components/SearchResults'
 import SearchScope, { type Scope } from './components/SearchScope'
 import Tabs, { type ViewTab } from './components/Tabs'
+import { downloadBackup, parseBackup } from './backup'
+import Footer from './components/Footer'
+import ImportDialog, { type ImportState } from './components/ImportDialog'
 import { groupItems, groupOf, teacherNames, type GroupBy } from './grouping'
 import { withEmbedFields } from './links'
 import { searchItems } from './search'
@@ -17,11 +20,10 @@ import { loadLibrary, saveLibrary } from './storage'
 import type { Item, LibraryData, Tradition } from './types'
 
 /**
- * Loads the library and brings each link's stored player type and thumbnail
- * up to date with its URL (links saved before Step 5 were all "none").
+ * Brings each link's stored player type and thumbnail up to date with its
+ * URL. Returns the same library object if nothing needed changing.
  */
-function loadWithFreshEmbeds(): LibraryData {
-  const library = loadLibrary()
+function withFreshEmbeds(library: LibraryData): LibraryData {
   let changed = false
   const items = library.items.map((item) => {
     if (item.kind !== 'link') return item
@@ -29,16 +31,24 @@ function loadWithFreshEmbeds(): LibraryData {
     if (updated !== item) changed = true
     return updated
   })
-  if (!changed) return library
-
-  const next = { ...library, items }
-  try {
-    saveLibrary(next)
-  } catch {
-    // Not saved now; the same update will be tried on the next visit.
-  }
-  return next
+  return changed ? { ...library, items } : library
 }
+
+/** Loads the library, refreshing link details saved by older versions. */
+function loadWithFreshEmbeds(): LibraryData {
+  const library = loadLibrary()
+  const fresh = withFreshEmbeds(library)
+  if (fresh !== library) {
+    try {
+      saveLibrary(fresh)
+    } catch {
+      // Not saved now; the same update will be tried on the next visit.
+    }
+  }
+  return fresh
+}
+
+const plural = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
 
 const TAB_LABELS: Record<ViewTab, string> = {
   practice: 'Practice',
@@ -63,6 +73,51 @@ export default function App() {
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   // Where search looks; stays as chosen between searches.
   const [scope, setScope] = useState<Scope>('all')
+  // Import: the checked backup waiting for confirmation, and the panel state.
+  const [pendingImport, setPendingImport] = useState<LibraryData | null>(null)
+  const [importState, setImportState] = useState<ImportState | null>(null)
+  const [backupStatus, setBackupStatus] = useState<string | null>(null)
+
+  function handleExport() {
+    downloadBackup(library)
+    setBackupStatus(`Exported ${plural(library.items.length)}.`)
+  }
+
+  async function handleImportFile(file: File) {
+    setBackupStatus(null)
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      setImportState({ kind: 'error', message: 'That file couldn’t be opened.' })
+      return
+    }
+    const result = parseBackup(text)
+    if (!result.ok) {
+      setImportState({ kind: 'error', message: result.message })
+      return
+    }
+    setPendingImport(result.library)
+    setImportState({
+      kind: 'confirm',
+      fileName: file.name,
+      currentCount: library.items.length,
+      incomingCount: result.library.items.length,
+    })
+  }
+
+  function confirmImport() {
+    if (!pendingImport) return
+    if (!commit(withFreshEmbeds(pendingImport))) return
+    // Start the page fresh with the imported library.
+    setImportState(null)
+    setPendingImport(null)
+    setDialog(null)
+    setExpanded(new Set())
+    setQuery('')
+    setFavouritesOnly(false)
+    setBackupStatus(`Imported ${plural(pendingImport.items.length)}.`)
+  }
 
   function toggleGroup(key: string) {
     setExpanded((current) => {
@@ -262,6 +317,24 @@ export default function App() {
       </nav>
 
       <main className="mt-8">{renderMain()}</main>
+
+      <Footer
+        onExport={handleExport}
+        onImport={handleImportFile}
+        status={backupStatus}
+      />
+
+      {importState && (
+        <ImportDialog
+          state={importState}
+          onConfirm={confirmImport}
+          onExportFirst={handleExport}
+          onClose={() => {
+            setImportState(null)
+            setPendingImport(null)
+          }}
+        />
+      )}
 
       {dialog?.kind === 'add' && (
         <ItemFormDialog

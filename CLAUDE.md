@@ -5,7 +5,8 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Steps 0–8 done; Step 9 (auto-fill titles) skipped by the user and moved to the Later list. Next: **Step 10, export and import**.
+- Steps 0–8 and 10 done; Step 9 (auto-fill titles) skipped by the user and moved to the Later list. Next: **Step 11, polish and deploy**.
+- Backups: `src/backup.ts` (`downloadBackup`, `parseBackup`). Import validates the whole file and refuses it (changing nothing) if any item is unreadable; it replaces the library only after confirmation. Footer holds the "stored only in this browser" note and the Export/Import buttons.
 - Search (`src/search.ts`): all words must match; ignores case and accents. Open question 2 decided by the user: search covers both tabs by default, with an All / Practice / Theory scope choice shown while searching. The Favourites filter also narrows search results.
 - Embeds: `detectEmbed()` in `src/links.ts` is the source of truth for players; `withEmbedFields()` keeps the stored `embed`/`thumbnailUrl` in step with the URL (on save and on load). Players are in `src/components/MediaPlayer.tsx`. on.soundcloud.com short links are not supported (they fall back to a link card).
 - Wording: in forms and item details, the Practice/Theory/Both field is labelled **"Category"** (the user's choice). The data field stays `tab`, and the top-level navigation is still called tabs.
