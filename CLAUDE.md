@@ -34,4 +34,4 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 - `npm run lint`: lint with oxlint
 
 ## Environment notes
-- Node and `gh` are installed via Homebrew at `/opt/homebrew` (Apple Silicon). The shell is bash (`~/.bash_profile`).
+- Node, Git and `gh` are installed via Homebrew at `/opt/homebrew` (Apple Silicon). The shell is bash (`~/.bash_profile`).
