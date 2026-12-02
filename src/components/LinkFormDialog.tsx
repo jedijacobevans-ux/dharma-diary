@@ -5,11 +5,14 @@ import {
   type SubmitEvent,
   type ReactNode,
 } from 'react'
+import { normaliseUrl } from '../links'
 import type { LinkItem, Tab, Tradition } from '../types'
 
-interface AddItemDialogProps {
+interface LinkFormDialogProps {
   traditions: Tradition[]
   defaultTab: Tab
+  /** The item being edited. Leave out when adding a new one. */
+  initial?: LinkItem
   onSave: (item: LinkItem) => void
   onClose: () => void
 }
@@ -20,37 +23,24 @@ const TAB_OPTIONS: { id: Tab; label: string }[] = [
   { id: 'both', label: 'Both' },
 ]
 
-/** Accepts "youtube.com/…" as well as "https://youtube.com/…". */
-function normaliseUrl(input: string): string | null {
-  const trimmed = input.trim()
-  if (!trimmed) return null
-  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`
-  try {
-    const url = new URL(withScheme)
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
-    if (!url.hostname.includes('.') && url.hostname !== 'localhost') return null
-    return url.href
-  } catch {
-    return null
-  }
-}
-
-export default function AddItemDialog({
+/** The form for adding a new link item, or editing an existing one. */
+export default function LinkFormDialog({
   traditions,
   defaultTab,
+  initial,
   onSave,
   onClose,
-}: AddItemDialogProps) {
+}: LinkFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const editing = initial !== undefined
 
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
-  const [tab, setTab] = useState<Tab>(defaultTab)
-  const [teacher, setTeacher] = useState('')
-  const [traditionId, setTraditionId] = useState('') // '' = Unspecified
-  const [notes, setNotes] = useState('')
+  const [url, setUrl] = useState(initial?.url ?? '')
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [tab, setTab] = useState<Tab>(initial?.tab ?? defaultTab)
+  const [teacher, setTeacher] = useState(initial?.teacher ?? '')
+  // '' = Unspecified
+  const [traditionId, setTraditionId] = useState(initial?.traditionId ?? '')
+  const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   // Open as a modal as soon as it appears. The browser then handles the dark
@@ -74,7 +64,8 @@ export default function AddItemDialog({
 
     const now = new Date().toISOString()
     onSave({
-      id: crypto.randomUUID(),
+      // Editing keeps the item's identity, creation time and favourite star.
+      id: initial?.id ?? crypto.randomUUID(),
       kind: 'link',
       url: cleanUrl,
       embed: 'none', // Step 5 detects YouTube, SoundCloud and audio links.
@@ -82,9 +73,9 @@ export default function AddItemDialog({
       tab,
       teacher: teacher.trim() || 'Unknown',
       traditionId: traditionId || null,
-      favourite: false,
+      favourite: initial?.favourite ?? false,
       notes: notes.trim(),
-      createdAt: now,
+      createdAt: initial?.createdAt ?? now,
       updatedAt: now,
     })
   }
@@ -93,17 +84,17 @@ export default function AddItemDialog({
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      aria-labelledby="add-item-heading"
+      aria-labelledby="link-form-heading"
       className="m-auto w-full max-w-lg rounded-3xl border border-line bg-surface p-0 text-ink shadow-soft backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-5 p-8">
-        <h2 id="add-item-heading" className="font-serif text-2xl">
-          Add a link
+        <h2 id="link-form-heading" className="font-serif text-2xl">
+          {editing ? 'Edit link' : 'Add a link'}
         </h2>
 
-        <Field label="Link" htmlFor="add-url">
+        <Field label="Link" htmlFor="link-url">
           <input
-            id="add-url"
+            id="link-url"
             type="text"
             inputMode="url"
             autoComplete="off"
@@ -115,9 +106,9 @@ export default function AddItemDialog({
           />
         </Field>
 
-        <Field label="Title" htmlFor="add-title">
+        <Field label="Title" htmlFor="link-title">
           <input
-            id="add-title"
+            id="link-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -126,7 +117,7 @@ export default function AddItemDialog({
         </Field>
 
         <fieldset>
-          <legend className={labelClass}>Tab</legend>
+          <legend className={labelClass}>Category</legend>
           <div className="mt-2 inline-flex rounded-full border border-line bg-canvas p-1">
             {TAB_OPTIONS.map((option) => (
               <label
@@ -152,9 +143,9 @@ export default function AddItemDialog({
         </fieldset>
 
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Teacher" htmlFor="add-teacher">
+          <Field label="Teacher" htmlFor="link-teacher">
             <input
-              id="add-teacher"
+              id="link-teacher"
               type="text"
               placeholder="Unknown"
               value={teacher}
@@ -163,9 +154,9 @@ export default function AddItemDialog({
             />
           </Field>
 
-          <Field label="Tradition" htmlFor="add-tradition">
+          <Field label="Tradition" htmlFor="link-tradition">
             <select
-              id="add-tradition"
+              id="link-tradition"
               value={traditionId}
               onChange={(e) => setTraditionId(e.target.value)}
               className={inputClass}
@@ -180,9 +171,9 @@ export default function AddItemDialog({
           </Field>
         </div>
 
-        <Field label="Notes" htmlFor="add-notes">
+        <Field label="Notes" htmlFor="link-notes">
           <textarea
-            id="add-notes"
+            id="link-notes"
             rows={4}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}

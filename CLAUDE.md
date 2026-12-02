@@ -5,7 +5,9 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Steps 0–3 done. Next: **Step 4, item view, edit and delete**.
+- Steps 0–4 done. Next: **Step 5, embeds** (put detection in `src/links.ts`).
+- Wording: in forms and item details, the Practice/Theory/Both field is labelled **"Category"** (the user's choice). The data field stays `tab`, and the top-level navigation is still called tabs.
+- Text items show in the item view, but their Edit button is hidden until Step 6 adds a text form.
 - Grouping rules live in `src/grouping.ts` (`groupItems`, `groupOf`, `normaliseTeacher`). After an edit, the item's group should open so it stays visible.
 - Storage: `src/storage.ts` (`loadLibrary` / `saveLibrary`, key `dharma-diary`). App state lives in `App.tsx`.
 - Link items are saved with `embed: 'none'` until Step 5; Step 5 must also detect embeds for items already saved.

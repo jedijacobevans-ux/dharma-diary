@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import AddItemDialog from './components/AddItemDialog'
 import EmptyState from './components/EmptyState'
 import GroupByToggle from './components/GroupByToggle'
 import GroupList from './components/GroupList'
 import Header from './components/Header'
+import ItemDialog from './components/ItemDialog'
+import LinkFormDialog from './components/LinkFormDialog'
 import Tabs, { type ViewTab } from './components/Tabs'
 import { groupItems, groupOf, type GroupBy } from './grouping'
 import { loadLibrary, saveLibrary } from './storage'
@@ -14,11 +15,17 @@ const TAB_LABELS: Record<ViewTab, string> = {
   theory: 'Theory',
 }
 
+/** Which panel, if any, is open over the page. */
+type OpenDialog =
+  | { kind: 'add' }
+  | { kind: 'view'; itemId: string }
+  | { kind: 'edit'; itemId: string }
+  | null
+
 export default function App() {
   const [library, setLibrary] = useState<LibraryData>(loadLibrary)
   const [tab, setTab] = useState<ViewTab>('practice')
-  const [adding, setAdding] = useState(false)
-  const [saveError, setSaveError] = useState(false)
+  const [dialog, setDialog] = useState<OpenDialog>(null)
   const [groupBy, setGroupBy] = useState<GroupBy>('teacher')
   // Keys of the groups currently expanded. Everything starts collapsed.
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
@@ -37,25 +44,50 @@ export default function App() {
     return library.traditions.find((t) => t.id === id)?.name ?? 'Unspecified'
   }
 
-  function handleAdd(item: Item) {
-    const next: LibraryData = { ...library, items: [...library.items, item] }
+  /** Saves a changed library. Returns false (and says so) if the browser refuses. */
+  function commit(next: LibraryData): boolean {
     try {
       saveLibrary(next)
     } catch {
-      setSaveError(true)
-      return
+      window.alert(
+        'The browser wouldn’t save your change. Its storage may be full or turned off for this site.',
+      )
+      return false
     }
-    setSaveError(false)
     setLibrary(next)
-    setAdding(false)
-    // Make the new item visible: switch tab if needed, and open its group
-    // (under both groupings, so it's still open after using the toggle).
+    return true
+  }
+
+  /**
+   * Keeps an added or edited item in view: switches tab if it no longer
+   * belongs to this one, and opens its group (under both groupings).
+   */
+  function reveal(item: Item, traditions = library.traditions) {
     if (item.tab !== 'both' && item.tab !== tab) setTab(item.tab)
     setExpanded((current) =>
       new Set(current)
-        .add(groupOf(item, 'teacher', next.traditions).key)
-        .add(groupOf(item, 'tradition', next.traditions).key),
+        .add(groupOf(item, 'teacher', traditions).key)
+        .add(groupOf(item, 'tradition', traditions).key),
     )
+  }
+
+  function handleAdd(item: Item) {
+    if (!commit({ ...library, items: [...library.items, item] })) return
+    setDialog(null)
+    reveal(item)
+  }
+
+  function handleEdit(updated: Item) {
+    const items = library.items.map((i) => (i.id === updated.id ? updated : i))
+    if (!commit({ ...library, items })) return
+    setDialog({ kind: 'view', itemId: updated.id })
+    reveal(updated)
+  }
+
+  function handleDelete(itemId: string) {
+    const items = library.items.filter((i) => i.id !== itemId)
+    if (!commit({ ...library, items })) return
+    setDialog(null)
   }
 
   // Items marked "both" appear in both tabs.
@@ -64,19 +96,14 @@ export default function App() {
   )
   const groups = groupItems(items, groupBy, library.traditions)
 
+  const openItem =
+    dialog && dialog.kind !== 'add'
+      ? library.items.find((i) => i.id === dialog.itemId)
+      : undefined
+
   return (
     <div className="mx-auto max-w-3xl px-8 py-14">
-      <Header onAdd={() => setAdding(true)} />
-
-      {saveError && (
-        <p
-          role="alert"
-          className="mt-8 rounded-2xl border border-accent/40 bg-surface px-5 py-4 text-sm text-accent-strong"
-        >
-          The browser wouldn’t save that item. Its storage may be full or
-          turned off for this site.
-        </p>
-      )}
+      <Header onAdd={() => setDialog({ kind: 'add' })} />
 
       <nav className="mt-12 flex flex-wrap items-center justify-between gap-4">
         <Tabs active={tab} onChange={setTab} />
@@ -93,16 +120,43 @@ export default function App() {
             expanded={expanded}
             onToggle={toggleGroup}
             traditionName={traditionName}
+            onOpenItem={(item) => setDialog({ kind: 'view', itemId: item.id })}
           />
         )}
       </main>
 
-      {adding && (
-        <AddItemDialog
+      {dialog?.kind === 'add' && (
+        <LinkFormDialog
           traditions={library.traditions}
           defaultTab={tab}
           onSave={handleAdd}
-          onClose={() => setAdding(false)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === 'view' && openItem && (
+        <ItemDialog
+          item={openItem}
+          traditionName={traditionName(openItem.traditionId)}
+          // Text entries get their own edit form in Step 6.
+          onEdit={
+            openItem.kind === 'link'
+              ? () => setDialog({ kind: 'edit', itemId: openItem.id })
+              : undefined
+          }
+          onDelete={() => handleDelete(openItem.id)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === 'edit' && openItem?.kind === 'link' && (
+        <LinkFormDialog
+          traditions={library.traditions}
+          defaultTab={openItem.tab}
+          initial={openItem}
+          onSave={handleEdit}
+          // Cancelling an edit goes back to the item's details.
+          onClose={() => setDialog({ kind: 'view', itemId: openItem.id })}
         />
       )}
     </div>
