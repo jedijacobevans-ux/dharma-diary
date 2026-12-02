@@ -5,7 +5,7 @@ import {
   type SubmitEvent,
   type ReactNode,
 } from 'react'
-import { normaliseUrl } from '../links'
+import { normaliseUrl, withEmbedFields } from '../links'
 import type { LinkItem, Tab, Tradition } from '../types'
 
 interface LinkFormDialogProps {
@@ -63,12 +63,12 @@ export default function LinkFormDialog({
     }
 
     const now = new Date().toISOString()
-    onSave({
+    onSave(withEmbedFields({
       // Editing keeps the item's identity, creation time and favourite star.
       id: initial?.id ?? crypto.randomUUID(),
       kind: 'link',
       url: cleanUrl,
-      embed: 'none', // Step 5 detects YouTube, SoundCloud and audio links.
+      embed: 'none', // filled in by withEmbedFields from the URL
       title: title.trim(),
       tab,
       teacher: teacher.trim() || 'Unknown',
@@ -77,7 +77,7 @@ export default function LinkFormDialog({
       notes: notes.trim(),
       createdAt: initial?.createdAt ?? now,
       updatedAt: now,
-    })
+    }))
   }
 
   return (

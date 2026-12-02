@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { displayDomain, safeHref } from '../links'
+import { detectEmbed, displayDomain, safeHref } from '../links'
 import type { Item, Tab } from '../types'
 import { StarIcon } from './ItemCard'
+import MediaPlayer from './MediaPlayer'
 
 interface ItemDialogProps {
   item: Item
@@ -34,6 +35,7 @@ export default function ItemDialog({
   }, [])
 
   const href = item.kind === 'link' ? safeHref(item.url) : null
+  const embed = item.kind === 'link' ? detectEmbed(item.url) : null
   const longText = item.kind === 'link' ? item.notes : item.body
 
   return (
@@ -41,7 +43,9 @@ export default function ItemDialog({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="item-heading"
-      className="m-auto w-full max-w-xl rounded-3xl border border-line bg-surface p-0 text-ink shadow-soft backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className={`m-auto w-full rounded-3xl ${
+        embed && embed.kind !== 'none' ? 'max-w-2xl' : 'max-w-xl'
+      } border border-line bg-surface p-0 text-ink shadow-soft backdrop:bg-black/60 backdrop:backdrop-blur-sm`}
     >
       <div className="space-y-6 p-8">
         <div className="flex items-start gap-3">
@@ -64,6 +68,10 @@ export default function ItemDialog({
           <dt className="text-ink-faint">Category</dt>
           <dd className="text-ink-muted">{TAB_LABELS[item.tab]}</dd>
         </dl>
+
+        {embed && embed.kind !== 'none' && (
+          <MediaPlayer embed={embed} title={item.title} />
+        )}
 
         {item.kind === 'link' && (
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-canvas px-5 py-4">

@@ -7,8 +7,33 @@ import ItemDialog from './components/ItemDialog'
 import LinkFormDialog from './components/LinkFormDialog'
 import Tabs, { type ViewTab } from './components/Tabs'
 import { groupItems, groupOf, type GroupBy } from './grouping'
+import { withEmbedFields } from './links'
 import { loadLibrary, saveLibrary } from './storage'
 import type { Item, LibraryData } from './types'
+
+/**
+ * Loads the library and brings each link's stored player type and thumbnail
+ * up to date with its URL (links saved before Step 5 were all "none").
+ */
+function loadWithFreshEmbeds(): LibraryData {
+  const library = loadLibrary()
+  let changed = false
+  const items = library.items.map((item) => {
+    if (item.kind !== 'link') return item
+    const updated = withEmbedFields(item)
+    if (updated !== item) changed = true
+    return updated
+  })
+  if (!changed) return library
+
+  const next = { ...library, items }
+  try {
+    saveLibrary(next)
+  } catch {
+    // Not saved now; the same update will be tried on the next visit.
+  }
+  return next
+}
 
 const TAB_LABELS: Record<ViewTab, string> = {
   practice: 'Practice',
@@ -23,7 +48,7 @@ type OpenDialog =
   | null
 
 export default function App() {
-  const [library, setLibrary] = useState<LibraryData>(loadLibrary)
+  const [library, setLibrary] = useState<LibraryData>(loadWithFreshEmbeds)
   const [tab, setTab] = useState<ViewTab>('practice')
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [groupBy, setGroupBy] = useState<GroupBy>('teacher')
