@@ -6,15 +6,21 @@ interface ItemCardProps {
   item: Item
   subtitle: string
   onOpen: () => void
+  onToggleFavourite: () => void
 }
 
-export default function ItemCard({ item, subtitle, onOpen }: ItemCardProps) {
+export default function ItemCard({
+  item,
+  subtitle,
+  onOpen,
+  onToggleFavourite,
+}: ItemCardProps) {
   return (
-    <li>
+    <li className="group flex items-center rounded-xl bg-canvas/50 pr-2 transition-colors duration-200 hover:bg-raised">
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-4 rounded-xl bg-canvas/50 px-4 py-3 text-left transition-colors duration-200 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex min-w-0 flex-1 items-center gap-4 rounded-xl px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <Leading item={item} />
 
@@ -24,15 +30,44 @@ export default function ItemCard({ item, subtitle, onOpen }: ItemCardProps) {
             {subtitle}
           </span>
         </span>
-
-        {item.favourite && (
-          <span className="text-accent" title="Favourite">
-            <StarIcon />
-            <span className="sr-only">Favourite</span>
-          </span>
-        )}
       </button>
+
+      <FavouriteButton
+        favourite={item.favourite}
+        title={item.title}
+        onToggle={onToggleFavourite}
+        // Unstarred items only show the outline star on hover or focus.
+        className={item.favourite ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}
+      />
     </li>
+  )
+}
+
+/** A star that marks or unmarks an item as a favourite. */
+export function FavouriteButton({
+  favourite,
+  title,
+  onToggle,
+  className = '',
+}: {
+  favourite: boolean
+  title: string
+  onToggle: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={favourite}
+      aria-label={`Favourite: ${title}`}
+      title={favourite ? 'Remove from favourites' : 'Add to favourites'}
+      className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-[color,opacity] duration-200 focus-visible:outline-2 focus-visible:outline-accent ${
+        favourite ? 'text-accent hover:text-accent-strong' : 'text-ink-faint hover:text-accent'
+      } ${className}`}
+    >
+      <StarIcon filled={favourite} />
+    </button>
   )
 }
 
@@ -107,9 +142,17 @@ export function PenIcon() {
   )
 }
 
-export function StarIcon() {
+export function StarIcon({ filled = true }: { filled?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className="size-4"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={filled ? 0 : 1.6}
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />
     </svg>
   )

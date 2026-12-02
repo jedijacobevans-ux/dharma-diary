@@ -10,6 +10,7 @@ interface GroupListProps {
   onToggle: (key: string) => void
   traditionName: (id: string | null) => string
   onOpenItem: (item: Item) => void
+  onToggleFavourite: (item: Item) => void
 }
 
 export default function GroupList({
@@ -19,6 +20,7 @@ export default function GroupList({
   onToggle,
   traditionName,
   onOpenItem,
+  onToggleFavourite,
 }: GroupListProps) {
   const baseId = useId()
 
@@ -69,6 +71,7 @@ export default function GroupList({
                       item={item}
                       subtitle={subtitle(item)}
                       onOpen={() => onOpenItem(item)}
+                      onToggleFavourite={() => onToggleFavourite(item)}
                     />
                   ))}
                 </ul>

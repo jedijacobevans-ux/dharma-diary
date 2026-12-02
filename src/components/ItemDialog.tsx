@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectEmbed, displayDomain, safeHref } from '../links'
 import type { Item, Tab } from '../types'
-import { StarIcon } from './ItemCard'
+import { FavouriteButton } from './ItemCard'
 import MediaPlayer from './MediaPlayer'
 
 interface ItemDialogProps {
   item: Item
   traditionName: string
   onEdit: () => void
+  onToggleFavourite: () => void
   onDelete: () => void
   onClose: () => void
 }
@@ -23,6 +24,7 @@ export default function ItemDialog({
   item,
   traditionName,
   onEdit,
+  onToggleFavourite,
   onDelete,
   onClose,
 }: ItemDialogProps) {
@@ -53,12 +55,12 @@ export default function ItemDialog({
           <h2 id="item-heading" className="flex-1 font-serif text-2xl leading-snug">
             {item.title}
           </h2>
-          {item.favourite && (
-            <span className="mt-2 text-accent" title="Favourite">
-              <StarIcon />
-              <span className="sr-only">Favourite</span>
-            </span>
-          )}
+          <FavouriteButton
+            favourite={item.favourite}
+            title={item.title}
+            onToggle={onToggleFavourite}
+            className="mt-0.5"
+          />
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">

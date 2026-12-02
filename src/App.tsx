@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import EmptyState from './components/EmptyState'
+import FavouritesFilter from './components/FavouritesFilter'
 import GroupByToggle from './components/GroupByToggle'
 import GroupList from './components/GroupList'
 import Header from './components/Header'
 import ItemDialog from './components/ItemDialog'
 import ItemFormDialog from './components/ItemFormDialog'
+import SearchBox from './components/SearchBox'
+import SearchResults from './components/SearchResults'
+import SearchScope, { type Scope } from './components/SearchScope'
 import Tabs, { type ViewTab } from './components/Tabs'
 import { groupItems, groupOf, teacherNames, type GroupBy } from './grouping'
 import { withEmbedFields } from './links'
+import { searchItems } from './search'
 import { loadLibrary, saveLibrary } from './storage'
 import type { Item, LibraryData, Tradition } from './types'
 
@@ -54,6 +59,10 @@ export default function App() {
   const [groupBy, setGroupBy] = useState<GroupBy>('teacher')
   // Keys of the groups currently expanded. Everything starts collapsed.
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [query, setQuery] = useState('')
+  const [favouritesOnly, setFavouritesOnly] = useState(false)
+  // Where search looks; stays as chosen between searches.
+  const [scope, setScope] = useState<Scope>('all')
 
   function toggleGroup(key: string) {
     setExpanded((current) => {
@@ -119,40 +128,140 @@ export default function App() {
     setDialog(null)
   }
 
+  function handleToggleFavourite(itemId: string) {
+    const now = new Date().toISOString()
+    const items = library.items.map((i) =>
+      i.id === itemId ? { ...i, favourite: !i.favourite, updatedAt: now } : i,
+    )
+    commit({ ...library, items })
+  }
+
+  /** Turning the filter on opens every group that has a favourite in it. */
+  function handleFavouritesFilter(on: boolean) {
+    setFavouritesOnly(on)
+    if (!on) return
+    const favourites = library.items.filter((i) => i.favourite)
+    setExpanded((current) => {
+      const next = new Set(current)
+      for (const item of favourites) {
+        next.add(groupOf(item, 'teacher', library.traditions).key)
+        next.add(groupOf(item, 'tradition', library.traditions).key)
+      }
+      return next
+    })
+  }
+
+  /** Choosing a tab while searching clears the search and shows that tab. */
+  function handleTab(next: ViewTab) {
+    setTab(next)
+    setQuery('')
+  }
+
+  const openItemDialog = (item: Item) =>
+    setDialog({ kind: 'view', itemId: item.id })
+  const toggleFavourite = (item: Item) => handleToggleFavourite(item.id)
+  const keepItem = (item: Item) => !favouritesOnly || item.favourite
+
+  const searching = query.trim() !== ''
+
   // Items marked "both" appear in both tabs.
-  const items = library.items.filter(
+  const tabItems = library.items.filter(
     (item) => item.tab === tab || item.tab === 'both',
   )
-  const groups = groupItems(items, groupBy, library.traditions)
+  const shownItems = tabItems.filter(keepItem)
+  const groups = groupItems(shownItems, groupBy, library.traditions)
+  const results = searching
+    ? searchItems(library.items, query, library.traditions).filter(
+        (item) =>
+          keepItem(item) &&
+          (scope === 'all' || item.tab === scope || item.tab === 'both'),
+      )
+    : []
 
   const openItem =
     dialog && dialog.kind !== 'add'
       ? library.items.find((i) => i.id === dialog.itemId)
       : undefined
 
+  function renderMain() {
+    if (searching) {
+      const where = scope === 'all' ? '' : ` in ${TAB_LABELS[scope]}`
+      return (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-ink-faint" role="status">
+              {results.length} {results.length === 1 ? 'result' : 'results'}
+            </p>
+            <SearchScope value={scope} onChange={setScope} />
+          </div>
+          {results.length > 0 ? (
+            <SearchResults
+              items={results}
+              traditionName={traditionName}
+              onOpenItem={openItemDialog}
+              onToggleFavourite={toggleFavourite}
+            />
+          ) : (
+            <EmptyState title="No matches">
+              Nothing {favouritesOnly ? 'among your favourites ' : ''}
+              {where ? `${where.trim()} ` : ''}matches “{query.trim()}”.
+            </EmptyState>
+          )}
+        </>
+      )
+    }
+    if (tabItems.length === 0) {
+      return (
+        <EmptyState title={`Nothing in ${TAB_LABELS[tab]} yet`}>
+          Use <span className="text-ink">Add</span> to save a meditation, a
+          talk, or a few words of your own.
+        </EmptyState>
+      )
+    }
+    if (shownItems.length === 0) {
+      return (
+        <EmptyState title={`No favourites in ${TAB_LABELS[tab]} yet`}>
+          Click the star on any item to add it here.
+        </EmptyState>
+      )
+    }
+    return (
+      <GroupList
+        groups={groups}
+        groupBy={groupBy}
+        expanded={expanded}
+        onToggle={toggleGroup}
+        traditionName={traditionName}
+        onOpenItem={openItemDialog}
+        onToggleFavourite={toggleFavourite}
+      />
+    )
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-8 py-14">
       <Header onAdd={() => setDialog({ kind: 'add' })} />
 
-      <nav className="mt-12 flex flex-wrap items-center justify-between gap-4">
-        <Tabs active={tab} onChange={setTab} />
-        <GroupByToggle value={groupBy} onChange={setGroupBy} />
+      <div className="mt-10">
+        <SearchBox value={query} onChange={setQuery} />
+      </div>
+
+      <nav className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className={searching ? 'opacity-50' : ''}>
+          <Tabs active={tab} onChange={handleTab} />
+        </div>
+        <div className="flex items-center gap-4">
+          <FavouritesFilter
+            active={favouritesOnly}
+            onChange={handleFavouritesFilter}
+          />
+          {!searching && (
+            <GroupByToggle value={groupBy} onChange={setGroupBy} />
+          )}
+        </div>
       </nav>
 
-      <main className="mt-8">
-        {items.length === 0 ? (
-          <EmptyState tabLabel={TAB_LABELS[tab]} />
-        ) : (
-          <GroupList
-            groups={groups}
-            groupBy={groupBy}
-            expanded={expanded}
-            onToggle={toggleGroup}
-            traditionName={traditionName}
-            onOpenItem={(item) => setDialog({ kind: 'view', itemId: item.id })}
-          />
-        )}
-      </main>
+      <main className="mt-8">{renderMain()}</main>
 
       {dialog?.kind === 'add' && (
         <ItemFormDialog
@@ -169,6 +278,7 @@ export default function App() {
           item={openItem}
           traditionName={traditionName(openItem.traditionId)}
           onEdit={() => setDialog({ kind: 'edit', itemId: openItem.id })}
+          onToggleFavourite={() => handleToggleFavourite(openItem.id)}
           onDelete={() => handleDelete(openItem.id)}
           onClose={() => setDialog(null)}
         />
