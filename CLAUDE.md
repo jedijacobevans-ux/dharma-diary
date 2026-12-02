@@ -5,7 +5,7 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Steps 0–6 done. Next: **Step 7, teacher and tradition pickers** (in `src/components/ItemFormDialog.tsx`; reuse `normaliseTeacher` from `src/grouping.ts`).
+- Steps 0–7 done. Next: **Step 8, search and favourites**.
 - Embeds: `detectEmbed()` in `src/links.ts` is the source of truth for players; `withEmbedFields()` keeps the stored `embed`/`thumbnailUrl` in step with the URL (on save and on load). Players are in `src/components/MediaPlayer.tsx`. on.soundcloud.com short links are not supported (they fall back to a link card).
 - Wording: in forms and item details, the Practice/Theory/Both field is labelled **"Category"** (the user's choice). The data field stays `tab`, and the top-level navigation is still called tabs.
 - One form, `ItemFormDialog`, adds and edits both kinds; when adding it first asks "Link or text entry?". Text entries default the teacher to Me.
@@ -41,3 +41,7 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 
 ## Environment notes
 - Node, Git and `gh` are installed via Homebrew at `/opt/homebrew` (Apple Silicon). The shell is bash (`~/.bash_profile`).
+
+## UI conventions
+- Every text input sets `autoComplete="off"`: the user does not want browser suggestions in the forms (only the app's own teacher suggestions).
+- Teacher suggestions: `src/components/TeacherInput.tsx`; saved names go through `canonicalTeacher()` so case/spacing variants join the existing spelling. New traditions are created in `TraditionPicker` and saved only together with the item that uses them.

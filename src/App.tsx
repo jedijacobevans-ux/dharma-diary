@@ -6,10 +6,10 @@ import Header from './components/Header'
 import ItemDialog from './components/ItemDialog'
 import ItemFormDialog from './components/ItemFormDialog'
 import Tabs, { type ViewTab } from './components/Tabs'
-import { groupItems, groupOf, type GroupBy } from './grouping'
+import { groupItems, groupOf, teacherNames, type GroupBy } from './grouping'
 import { withEmbedFields } from './links'
 import { loadLibrary, saveLibrary } from './storage'
-import type { Item, LibraryData } from './types'
+import type { Item, LibraryData, Tradition } from './types'
 
 /**
  * Loads the library and brings each link's stored player type and thumbnail
@@ -87,7 +87,7 @@ export default function App() {
    * Keeps an added or edited item in view: switches tab if it no longer
    * belongs to this one, and opens its group (under both groupings).
    */
-  function reveal(item: Item, traditions = library.traditions) {
+  function reveal(item: Item, traditions: Tradition[]) {
     if (item.tab !== 'both' && item.tab !== tab) setTab(item.tab)
     setExpanded((current) =>
       new Set(current)
@@ -96,17 +96,21 @@ export default function App() {
     )
   }
 
-  function handleAdd(item: Item) {
-    if (!commit({ ...library, items: [...library.items, item] })) return
+  // A tradition added in the form is saved together with its item.
+  function handleAdd(item: Item, newTraditions: Tradition[]) {
+    const traditions = [...library.traditions, ...newTraditions]
+    if (!commit({ ...library, traditions, items: [...library.items, item] }))
+      return
     setDialog(null)
-    reveal(item)
+    reveal(item, traditions)
   }
 
-  function handleEdit(updated: Item) {
+  function handleEdit(updated: Item, newTraditions: Tradition[]) {
+    const traditions = [...library.traditions, ...newTraditions]
     const items = library.items.map((i) => (i.id === updated.id ? updated : i))
-    if (!commit({ ...library, items })) return
+    if (!commit({ ...library, traditions, items })) return
     setDialog({ kind: 'view', itemId: updated.id })
-    reveal(updated)
+    reveal(updated, traditions)
   }
 
   function handleDelete(itemId: string) {
@@ -153,6 +157,7 @@ export default function App() {
       {dialog?.kind === 'add' && (
         <ItemFormDialog
           traditions={library.traditions}
+          teachers={teacherNames(library.items)}
           defaultTab={tab}
           onSave={handleAdd}
           onClose={() => setDialog(null)}
@@ -172,6 +177,10 @@ export default function App() {
       {dialog?.kind === 'edit' && openItem && (
         <ItemFormDialog
           traditions={library.traditions}
+          // Leave this item out, so its own old spelling can be corrected.
+          teachers={teacherNames(
+            library.items.filter((i) => i.id !== openItem.id),
+          )}
           defaultTab={openItem.tab}
           initial={openItem}
           onSave={handleEdit}

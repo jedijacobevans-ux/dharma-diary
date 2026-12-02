@@ -17,8 +17,38 @@ export function normaliseTeacher(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
-const compareText = (a: string, b: string) =>
+export const compareText = (a: string, b: string) =>
   a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })
+
+/** Tidies spacing: "  Tara   Brach " → "Tara Brach". */
+const tidy = (name: string) => name.trim().replace(/\s+/g, ' ')
+
+/**
+ * Every teacher used in these items, once each (first spelling wins),
+ * alphabetically. Me and Unknown are left out: they are always offered.
+ */
+export function teacherNames(items: Item[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const item of items) {
+    const key = normaliseTeacher(item.teacher)
+    if (key && key !== 'me' && key !== 'unknown' && !byKey.has(key)) {
+      byKey.set(key, tidy(item.teacher))
+    }
+  }
+  return [...byKey.values()].sort(compareText)
+}
+
+/**
+ * The name to save for a typed teacher. If it matches a known teacher
+ * ignoring case and spacing, the known spelling is used, so "tara brach"
+ * joins "Tara Brach" rather than starting a new teacher.
+ */
+export function canonicalTeacher(input: string, known: string[]): string {
+  const key = normaliseTeacher(input)
+  if (!key || key === 'unknown') return 'Unknown'
+  if (key === 'me') return 'Me'
+  return known.find((name) => normaliseTeacher(name) === key) ?? tidy(input)
+}
 
 const byTitle = (a: Item, b: Item) => compareText(a.title, b.title)
 

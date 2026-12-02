@@ -5,18 +5,24 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from 'react'
+import { canonicalTeacher } from '../grouping'
 import { normaliseUrl, withEmbedFields } from '../links'
 import type { Item, Tab, Tradition } from '../types'
 import { LinkIcon, PenIcon } from './ItemCard'
+import TeacherInput from './TeacherInput'
+import TraditionPicker from './TraditionPicker'
 
 type Kind = Item['kind']
 
 interface ItemFormDialogProps {
   traditions: Tradition[]
+  /** Teachers already used by other items, for suggestions and matching. */
+  teachers: string[]
   defaultTab: Tab
   /** The item being edited. Leave out when adding a new one. */
   initial?: Item
-  onSave: (item: Item) => void
+  /** Saves the item, plus a tradition if one was added for it. */
+  onSave: (item: Item, newTraditions: Tradition[]) => void
   onClose: () => void
 }
 
@@ -35,6 +41,7 @@ const DEFAULT_TEACHER: Record<Kind, string> = { link: '', text: 'Me' }
  */
 export default function ItemFormDialog({
   traditions,
+  teachers,
   defaultTab,
   initial,
   onSave,
@@ -56,10 +63,23 @@ export default function ItemFormDialog({
   )
   const [body, setBody] = useState(initial?.kind === 'text' ? initial.body : '')
   const [error, setError] = useState<string | null>(null)
+  // Traditions added in this form. They're only saved along with the item.
+  const [createdTraditions, setCreatedTraditions] = useState<Tradition[]>([])
+  const allTraditions = [...traditions, ...createdTraditions]
 
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
+
+  function createTradition(name: string): string {
+    const tradition: Tradition = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: new Date().toISOString(),
+    }
+    setCreatedTraditions((current) => [...current, tradition])
+    return tradition.id
+  }
 
   function choose(next: Kind) {
     // Swap in the new kind's default teacher, unless one was typed already.
@@ -93,12 +113,14 @@ export default function ItemFormDialog({
       id: initial?.id ?? crypto.randomUUID(),
       title: title.trim(),
       tab,
-      teacher: teacher.trim() || 'Unknown',
+      teacher: canonicalTeacher(teacher, teachers),
       traditionId: traditionId || null,
       favourite: initial?.favourite ?? false,
       createdAt: initial?.createdAt ?? now,
       updatedAt: now,
     }
+    // Only a tradition added here *and* chosen for this item gets saved.
+    const newTradition = createdTraditions.filter((t) => t.id === traditionId)
 
     if (kind === 'link' && cleanUrl) {
       onSave(
@@ -109,10 +131,14 @@ export default function ItemFormDialog({
           embed: 'none', // filled in by withEmbedFields from the URL
           notes: notes.trim(),
         }),
+        newTradition,
       )
     } else {
       // Keep the text's own line breaks and indentation; only trim the ends.
-      onSave({ ...shared, kind: 'text', body: body.replace(/^\s*\n|\s+$/g, '') })
+      onSave(
+        { ...shared, kind: 'text', body: body.replace(/^\s*\n|\s+$/g, '') },
+        newTradition,
+      )
     }
   }
 
@@ -188,6 +214,8 @@ export default function ItemFormDialog({
             <input
               id="item-title"
               type="text"
+              // No browser suggestions from previously typed titles.
+              autoComplete="off"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className={inputClass}
@@ -223,30 +251,24 @@ export default function ItemFormDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <Field label="Teacher" htmlFor="item-teacher">
-              <input
+              <TeacherInput
                 id="item-teacher"
-                type="text"
-                placeholder="Unknown"
                 value={teacher}
-                onChange={(e) => setTeacher(e.target.value)}
+                onChange={setTeacher}
+                teachers={teachers}
                 className={inputClass}
               />
             </Field>
 
             <Field label="Tradition" htmlFor="item-tradition">
-              <select
+              <TraditionPicker
                 id="item-tradition"
+                traditions={allTraditions}
                 value={traditionId}
-                onChange={(e) => setTraditionId(e.target.value)}
+                onChange={setTraditionId}
+                onCreate={createTradition}
                 className={inputClass}
-              >
-                <option value="">Unspecified</option>
-                {traditions.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
           </div>
 
