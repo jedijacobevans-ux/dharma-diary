@@ -2,26 +2,22 @@ import type { Item } from '../types'
 
 interface ItemCardProps {
   item: Item
-  traditionName: string
+  subtitle: string
 }
 
-export default function ItemCard({ item, traditionName }: ItemCardProps) {
+export default function ItemCard({ item, subtitle }: ItemCardProps) {
   return (
-    <li className="flex items-center gap-4 rounded-2xl border border-line bg-surface px-5 py-4 shadow-soft transition-colors duration-200 hover:bg-raised">
+    <li className="flex items-center gap-4 rounded-xl bg-canvas/50 px-4 py-3 transition-colors duration-200 hover:bg-raised">
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-canvas text-ink-muted"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink-muted"
       >
         {item.kind === 'link' ? <LinkIcon /> : <PenIcon />}
       </span>
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-ink">{item.title}</p>
-        <p className="mt-0.5 truncate text-sm text-ink-muted">
-          {item.teacher}
-          <span className="mx-2 text-ink-faint">·</span>
-          {traditionName}
-        </p>
+        <p className="mt-0.5 truncate text-sm text-ink-muted">{subtitle}</p>
       </div>
 
       {item.favourite && (
