@@ -11,7 +11,6 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 - One form, `ItemFormDialog`, adds and edits both kinds; when adding it first asks "Link or text entry?". Text entries default the teacher to Me.
 - Grouping rules live in `src/grouping.ts` (`groupItems`, `groupOf`, `normaliseTeacher`). After an edit, the item's group should open so it stays visible.
 - Storage: `src/storage.ts` (`loadLibrary` / `saveLibrary`, key `dharma-diary`). App state lives in `App.tsx`.
-- Link items are saved with `embed: 'none'` until Step 5; Step 5 must also detect embeds for items already saved.
 - Theme colours and fonts live in the `@theme` block of `src/index.css` (user approved the warm near-black + ochre look).
 
 ## Stack
