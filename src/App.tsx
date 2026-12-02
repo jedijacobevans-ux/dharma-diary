@@ -4,7 +4,7 @@ import GroupByToggle from './components/GroupByToggle'
 import GroupList from './components/GroupList'
 import Header from './components/Header'
 import ItemDialog from './components/ItemDialog'
-import LinkFormDialog from './components/LinkFormDialog'
+import ItemFormDialog from './components/ItemFormDialog'
 import Tabs, { type ViewTab } from './components/Tabs'
 import { groupItems, groupOf, type GroupBy } from './grouping'
 import { withEmbedFields } from './links'
@@ -151,7 +151,7 @@ export default function App() {
       </main>
 
       {dialog?.kind === 'add' && (
-        <LinkFormDialog
+        <ItemFormDialog
           traditions={library.traditions}
           defaultTab={tab}
           onSave={handleAdd}
@@ -163,19 +163,14 @@ export default function App() {
         <ItemDialog
           item={openItem}
           traditionName={traditionName(openItem.traditionId)}
-          // Text entries get their own edit form in Step 6.
-          onEdit={
-            openItem.kind === 'link'
-              ? () => setDialog({ kind: 'edit', itemId: openItem.id })
-              : undefined
-          }
+          onEdit={() => setDialog({ kind: 'edit', itemId: openItem.id })}
           onDelete={() => handleDelete(openItem.id)}
           onClose={() => setDialog(null)}
         />
       )}
 
-      {dialog?.kind === 'edit' && openItem?.kind === 'link' && (
-        <LinkFormDialog
+      {dialog?.kind === 'edit' && openItem && (
+        <ItemFormDialog
           traditions={library.traditions}
           defaultTab={openItem.tab}
           initial={openItem}

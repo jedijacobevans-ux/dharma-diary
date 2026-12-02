@@ -5,10 +5,10 @@ A personal library of saved meditations and dharma teachings (links), plus simpl
 **SPEC.md is the source of truth.** Read it before starting each build step and keep to that step's scope (SPEC.md §8).
 
 ## Current status
-- Steps 0–5 done. Next: **Step 6, text entries**.
+- Steps 0–6 done. Next: **Step 7, teacher and tradition pickers** (in `src/components/ItemFormDialog.tsx`; reuse `normaliseTeacher` from `src/grouping.ts`).
 - Embeds: `detectEmbed()` in `src/links.ts` is the source of truth for players; `withEmbedFields()` keeps the stored `embed`/`thumbnailUrl` in step with the URL (on save and on load). Players are in `src/components/MediaPlayer.tsx`. on.soundcloud.com short links are not supported (they fall back to a link card).
 - Wording: in forms and item details, the Practice/Theory/Both field is labelled **"Category"** (the user's choice). The data field stays `tab`, and the top-level navigation is still called tabs.
-- Text items show in the item view, but their Edit button is hidden until Step 6 adds a text form.
+- One form, `ItemFormDialog`, adds and edits both kinds; when adding it first asks "Link or text entry?". Text entries default the teacher to Me.
 - Grouping rules live in `src/grouping.ts` (`groupItems`, `groupOf`, `normaliseTeacher`). After an edit, the item's group should open so it stays visible.
 - Storage: `src/storage.ts` (`loadLibrary` / `saveLibrary`, key `dharma-diary`). App state lives in `App.tsx`.
 - Link items are saved with `embed: 'none'` until Step 5; Step 5 must also detect embeds for items already saved.

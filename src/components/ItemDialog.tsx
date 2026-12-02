@@ -7,8 +7,7 @@ import MediaPlayer from './MediaPlayer'
 interface ItemDialogProps {
   item: Item
   traditionName: string
-  /** Leave out when this kind of item can't be edited yet. */
-  onEdit?: () => void
+  onEdit: () => void
   onDelete: () => void
   onClose: () => void
 }
@@ -44,7 +43,9 @@ export default function ItemDialog({
       onClose={onClose}
       aria-labelledby="item-heading"
       className={`m-auto w-full rounded-3xl ${
-        embed && embed.kind !== 'none' ? 'max-w-2xl' : 'max-w-xl'
+        item.kind === 'text' || (embed && embed.kind !== 'none')
+          ? 'max-w-2xl'
+          : 'max-w-xl'
       } border border-line bg-surface p-0 text-ink shadow-soft backdrop:bg-black/60 backdrop:backdrop-blur-sm`}
     >
       <div className="space-y-6 p-8">
@@ -99,11 +100,13 @@ export default function ItemDialog({
             <h3 className="mb-2 text-sm text-ink-faint">Notes</h3>
           )}
           {longText ? (
-            <p className="max-h-80 overflow-y-auto leading-relaxed whitespace-pre-wrap text-ink">
+            <p className="max-h-[55vh] overflow-y-auto leading-relaxed whitespace-pre-wrap text-ink">
               {longText}
             </p>
           ) : (
-            <p className="text-sm text-ink-faint italic">No notes yet.</p>
+            <p className="text-sm text-ink-faint italic">
+              {item.kind === 'link' ? 'No notes yet.' : 'No text yet.'}
+            </p>
           )}
         </section>
 
@@ -139,11 +142,9 @@ export default function ItemDialog({
                 Delete
               </button>
               <span className="flex-1" />
-              {onEdit && (
-                <button type="button" onClick={onEdit} className={quietButton}>
-                  Edit
-                </button>
-              )}
+              <button type="button" onClick={onEdit} className={quietButton}>
+                Edit
+              </button>
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
