@@ -39,3 +39,12 @@ export interface LibraryData {
   items: Item[]
   traditions: Tradition[]
 }
+
+/**
+ * The meditation timer's remembered choices. Kept apart from the library,
+ * so they are not part of backups.
+ */
+export interface TimerSettings {
+  durationMin: number
+  intervalMin: number | null // null = no interval bells
+}

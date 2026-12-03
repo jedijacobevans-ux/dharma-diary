@@ -16,6 +16,7 @@ No account, no sign-up, nothing to install.
 - **Search** titles, teachers, traditions, notes and text, across both sections or just one.
 - **Favourites**: star items and filter to show only those.
 - **Backups**: export your whole library as a file and import it again later.
+- **Meditation timer**: a Timer tab with an end bell and optional interval bells. It keeps running while you browse your library.
 
 ## Your privacy
 
@@ -109,3 +110,5 @@ React, TypeScript, Vite and Tailwind CSS. There's no backend. All saving goes th
 ## Licence
 
 [MIT](LICENSE): free to use, change and share.
+
+The timer's bells come from Freesound, both released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain): the end bell is ["singing bowl hit 3.wav"](https://freesound.org/s/202003/) by ryancacophony, and the interval bell is ["singing bowl strike sound"](https://freesound.org/s/271370/) by inoshirodesign.

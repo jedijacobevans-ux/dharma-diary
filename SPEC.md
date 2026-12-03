@@ -73,6 +73,17 @@ There are two kinds of item, and both appear together in the same tabs and group
 - Subtle transitions, no flashy animation.
 - Only a dark theme in v1.
 
+### 2.9 Meditation timer *(added after v1, Step 12)*
+- A third tab, **Timer**, next to Practice and Theory.
+- Duration: 5, 10, 15, 20, 30, 45 or 60 minutes, or any whole number of minutes from 1 to 180.
+- An **end bell** when the time is up. Optional **interval bells** every 1, 5, 10, 15, 30 or 60 minutes (none at the very end), using a different, shorter bell sound. No opening bell or settle-in countdown.
+- Begin, Pause / Resume, End (stops quietly). Buttons to test each bell.
+- A sit keeps running on the other tabs; the Timer tab shows the time left.
+- The screen is kept awake during a sit, where the browser allows it.
+- The last duration and interval are remembered in this browser, under their own storage key (`dharma-diary-timer`), outside the library and its backups.
+- Bell sounds (both CC0, from Freesound): the end bell is "singing bowl hit 3.wav" by ryancacophony (`public/sounds/bell.m4a`); the interval bell is "singing bowl strike sound" by inoshirodesign (`public/sounds/interval-bell.mp3`).
+- Sits are not logged (that is the Practice log on the Later list).
+
 ---
 
 ## 3. Data model
@@ -175,7 +186,6 @@ No backend, database, or login in v1.
 - Auto-filling title, thumbnail and teacher for any website (needs a small server-side helper)
 - Embeds for more sites where allowed
 - Collections or playlists
-- Built-in meditation timer
 
 ---
 
@@ -238,6 +248,10 @@ Export button that downloads JSON. Import with a replace warning. A short "your 
 **Step 11: Polish and deploy**
 Tidy spacing, empty states and small rough edges. Write a README (what it is, privacy model, how to run it). Deploy to GitHub Pages or Netlify.
 *Check:* the live URL works in a fresh browser.
+
+**Step 12: Meditation timer** *(after v1; see §2.9)*
+Timer tab with durations, end and interval bells, pause/resume, remembered settings.
+*Check:* a 1-minute sit rings on time, even with the browser tab in the background. Pause and resume keep the time left. Settings survive a refresh.
 
 ---
 

@@ -1,16 +1,22 @@
 export type ViewTab = 'practice' | 'theory'
 
-const TABS: { id: ViewTab; label: string }[] = [
+/** What the tabs can show: one of the library's tabs, or the timer. */
+export type Section = ViewTab | 'timer'
+
+const TABS: { id: Section; label: string }[] = [
   { id: 'practice', label: 'Practice' },
   { id: 'theory', label: 'Theory' },
+  { id: 'timer', label: 'Timer' },
 ]
 
 interface TabsProps {
-  active: ViewTab
-  onChange: (tab: ViewTab) => void
+  active: Section
+  onChange: (section: Section) => void
+  /** Time left in a sit under way, shown on the Timer tab. */
+  timerClock: string | null
 }
 
-export default function Tabs({ active, onChange }: TabsProps) {
+export default function Tabs({ active, onChange, timerClock }: TabsProps) {
   return (
     <div
       role="tablist"
@@ -33,6 +39,11 @@ export default function Tabs({ active, onChange }: TabsProps) {
             }`}
           >
             {tab.label}
+            {tab.id === 'timer' && timerClock && (
+              <span className="ml-1.5 tabular-nums text-accent">
+                · {timerClock}
+              </span>
+            )}
           </button>
         )
       })}

@@ -2,7 +2,7 @@
 // Everything else calls loadLibrary() and saveLibrary(), so a sync backend
 // can replace this file later without changing the rest of the app.
 
-import type { LibraryData, Tradition } from './types'
+import type { LibraryData, TimerSettings, Tradition } from './types'
 
 const STORAGE_KEY = 'dharma-diary'
 // If saved data can't be read, a copy of it is kept here instead of being lost.
@@ -104,4 +104,42 @@ export function loadLibrary(): LibraryData {
  */
 export function saveLibrary(library: LibraryData): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(library))
+}
+
+// The timer's settings live under their own key, outside the library, so
+// they don't change the library's schema or appear in backups.
+const TIMER_KEY = 'dharma-diary-timer'
+
+export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
+  durationMin: 20,
+  intervalMin: null,
+}
+
+const isWholeMinutes = (n: unknown, max: number): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= max
+
+/** Loads the timer's last-used settings, or the defaults. */
+export function loadTimerSettings(): TimerSettings {
+  try {
+    const raw = localStorage.getItem(TIMER_KEY)
+    if (raw === null) return DEFAULT_TIMER_SETTINGS
+    const v = JSON.parse(raw) as Record<string, unknown>
+    return {
+      durationMin: isWholeMinutes(v.durationMin, 180)
+        ? v.durationMin
+        : DEFAULT_TIMER_SETTINGS.durationMin,
+      intervalMin: isWholeMinutes(v.intervalMin, 180) ? v.intervalMin : null,
+    }
+  } catch {
+    return DEFAULT_TIMER_SETTINGS
+  }
+}
+
+/** Remembers the timer's settings. Failing to save them is harmless. */
+export function saveTimerSettings(settings: TimerSettings): void {
+  try {
+    localStorage.setItem(TIMER_KEY, JSON.stringify(settings))
+  } catch {
+    // Not remembered this time; the timer still works.
+  }
 }

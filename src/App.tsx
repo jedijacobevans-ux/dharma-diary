@@ -9,7 +9,8 @@ import ItemFormDialog from './components/ItemFormDialog'
 import SearchBox from './components/SearchBox'
 import SearchResults from './components/SearchResults'
 import SearchScope, { type Scope } from './components/SearchScope'
-import Tabs, { type ViewTab } from './components/Tabs'
+import Tabs, { type Section, type ViewTab } from './components/Tabs'
+import Timer from './components/Timer'
 import { downloadBackup, parseBackup } from './backup'
 import Footer from './components/Footer'
 import ImportDialog, { type ImportState } from './components/ImportDialog'
@@ -66,6 +67,10 @@ export default function App() {
   const [library, setLibrary] = useState<LibraryData>(loadWithFreshEmbeds)
   const [canSave] = useState(storageAvailable)
   const [tab, setTab] = useState<ViewTab>('practice')
+  // The Timer tab covers the library; `tab` remembers which library tab to return to.
+  const [showTimer, setShowTimer] = useState(false)
+  // Time left in a sit under way, for the Timer tab's label.
+  const [timerClock, setTimerClock] = useState<string | null>(null)
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [groupBy, setGroupBy] = useState<GroupBy>('teacher')
   // Keys of the groups currently expanded. Everything starts collapsed.
@@ -153,6 +158,7 @@ export default function App() {
    * belongs to this one, and opens its group (under both groupings).
    */
   function reveal(item: Item, traditions: Tradition[]) {
+    setShowTimer(false)
     if (item.tab !== 'both' && item.tab !== tab) setTab(item.tab)
     setExpanded((current) =>
       new Set(current)
@@ -208,8 +214,13 @@ export default function App() {
   }
 
   /** Choosing a tab while searching clears the search and shows that tab. */
-  function handleTab(next: ViewTab) {
-    setTab(next)
+  function handleTab(next: Section) {
+    if (next === 'timer') {
+      setShowTimer(true)
+    } else {
+      setTab(next)
+      setShowTimer(false)
+    }
     setQuery('')
   }
 
@@ -315,20 +326,30 @@ export default function App() {
 
       <nav className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <div className={searching ? 'opacity-50' : ''}>
-          <Tabs active={tab} onChange={handleTab} />
-        </div>
-        <div className="flex items-center gap-4">
-          <FavouritesFilter
-            active={favouritesOnly}
-            onChange={handleFavouritesFilter}
+          <Tabs
+            active={showTimer ? 'timer' : tab}
+            onChange={handleTab}
+            timerClock={timerClock}
           />
-          {!searching && (
-            <GroupByToggle value={groupBy} onChange={setGroupBy} />
-          )}
         </div>
+        {(!showTimer || searching) && (
+          <div className="flex items-center gap-4">
+            <FavouritesFilter
+              active={favouritesOnly}
+              onChange={handleFavouritesFilter}
+            />
+            {!searching && (
+              <GroupByToggle value={groupBy} onChange={setGroupBy} />
+            )}
+          </div>
+        )}
       </nav>
 
-      <main className="mt-8">{renderMain()}</main>
+      <main className="mt-8">
+        {(!showTimer || searching) && renderMain()}
+        {/* Always mounted, so a sit keeps running on the other tabs. */}
+        <Timer hidden={!showTimer || searching} onClockChange={setTimerClock} />
+      </main>
 
       <Footer
         onExport={handleExport}
